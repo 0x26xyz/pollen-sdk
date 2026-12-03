@@ -113,6 +113,32 @@ invalid-response, and unavailable states distinct. Errors omit remote bodies.
 HTTP is available only for loopback development when `allowLocalHttp` is true.
 Production applications must leave this option off.
 
+## Watch signals
+
+An application can tell Pollen that a source tool has new data for a user.
+Pollen then checks that user's matching watches at once. It does not wait for
+its next scheduled check. A signal holds no records. Pollen reads the data
+with the user's own grant, so a signal needs no user proof.
+
+```ts
+const receipt = await application.sendWatchSignals([
+    { subject: user.id, tool_name: "read_readings", scope: { site: "north" } },
+]);
+// receipt: { accepted: 1, matched: 2, queued: 1 }
+```
+
+- `subject` is the user's external subject, as your identity endpoint returns it.
+- `tool_name` is the approved source tool that has new data.
+- `scope` is optional. Use your tool's own argument names. A watch matches when
+  each scope key that its source arguments also have shares a value. A key that
+  the watch does not have does not limit it.
+
+Send 1 to 100 signals in one call. The SDK checks the Pollen limits before the
+request. Send a signal only after the source data for the change is complete.
+The tool must accept exact window times, because a signalled check reads
+through the current time. A failed call is safe to retry. Pollen's scheduled
+check finds the change if a signal is lost.
+
 ## Boundaries
 
 The SDK provides transport and Pollen contract checks. Pollen enforces access.
